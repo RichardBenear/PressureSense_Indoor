@@ -12,7 +12,7 @@
 #include "relay_client.h"
 #include "ota_server.h"
 
-#define SERVER_HOST "pressuresense.local"
+#define SERVER_HOST "pressure-sense.local"
 #define SERVER_PORT  80
 #define SERVER_PATH  "/ws"
 
@@ -114,7 +114,7 @@ void setup() {
     ota_init();
 
     // 3. mDNS
-    lv_label_set_text(s_sub, "Resolving pressuresense.local…");
+    lv_label_set_text(s_sub, "Resolving pressure-sense.local…");
     lv_timer_handler();
     mdns_start();
 

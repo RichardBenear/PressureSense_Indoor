@@ -21,7 +21,7 @@ This README covers what lives in this repo, the wire protocol it speaks, and how
 | Touch | GT911 capacitive touch controller (I²C) |
 | IO expander | CH422G — drives backlight and LCD/touch reset lines over I²C |
 | UI framework | [LVGL](https://lvgl.io/) 8.3, rendered straight to the RGB panel (no separate GFX driver layer) |
-| Connectivity | WiFi (station mode) + mDNS resolution of `pressuresense.local` |
+| Connectivity | WiFi (station mode) + mDNS resolution of `pressure-sense.local` |
 
 Pin assignments, panel geometry, and the CH422G/GT911 register constants are `#define`d at the top of [src/display_driver.h](src/display_driver.h).
 
@@ -51,7 +51,7 @@ A toast (bottom-of-screen banner) surfaces `ack` responses from write commands, 
 
 ## WebSocket protocol (summary)
 
-The display opens one outbound WebSocket to `ws://pressuresense.local:80/ws` ([src/ws_client.cpp](src/ws_client.cpp), via `links2004/WebSockets`) and reconnects automatically on a 3 s interval if dropped, with a heartbeat (ping every 15 s, 3 s pong timeout, 2 misses ≈ 21 s) to detect a stale connection instead of relying solely on the library's TCP-level disconnect. A second, independent connection to the Cloudflare relay Worker ([src/relay_client.h/.cpp](src/relay_client.h)) mirrors every master frame out to remote browsers and relays a small allowlist of commands back in — see the system overview above; it reconnects on a 5 s interval with the same heartbeat pattern.
+The display opens one outbound WebSocket to `ws://pressure-sense.local:80/ws` ([src/ws_client.cpp](src/ws_client.cpp), via `links2004/WebSockets`) and reconnects automatically on a 3 s interval if dropped, with a heartbeat (ping every 15 s, 3 s pong timeout, 2 misses ≈ 21 s) to detect a stale connection instead of relying solely on the library's TCP-level disconnect. A second, independent connection to the Cloudflare relay Worker ([src/relay_client.h/.cpp](src/relay_client.h)) mirrors every master frame out to remote browsers and relays a small allowlist of commands back in — see the system overview above; it reconnects on a 5 s interval with the same heartbeat pattern.
 
 Both WebSocket clients' blocking I/O (connect, TLS handshake, heartbeat, send) runs entirely on a dedicated FreeRTOS task pinned to core 0 (`net_task` in `main.cpp`), never on the render loop — messages cross to/from the LVGL/render thread (core 1) through small FreeRTOS queues (`ws_poll()`/`relay_poll()`, called every `loop()` iteration), so a slow reconnect or handshake can never stall the display. [src/message_handler.cpp](src/message_handler.cpp) parses each JSON frame (`bblanchon/ArduinoJson`) into the typed structs in [include/data_types.h](include/data_types.h) and dispatches to `ui_manager` from that render-thread poll step.
 
@@ -168,7 +168,7 @@ platformio.ini             Board/framework/library config (waveshare_7inch_lcd e
 ## Getting started
 
 1. **WiFi credentials + relay token + OTA password** — copy [include/secrets.example.h](include/secrets.example.h) to `include/secrets.h` (git-ignored) and fill in `ssid`, `password`, `RELAY_TOKEN` (the shared secret the device presents to the Cloudflare relay Worker), and `OTA_USERNAME`/`OTA_PASSWORD` (HTTP Basic Auth for the `/update` endpoint below).
-2. **Server address** — the display always connects to `pressuresense.local:80/ws` (`SERVER_HOST`/`SERVER_PORT`/`SERVER_PATH` in `main.cpp`) plus `relay.pressure-sense.app:443/device` (`RELAY_HOST`/`RELAY_PORT`/`RELAY_PATH`, also in `main.cpp`); the master must be reachable via mDNS on the same network for the first link, the relay link works over the open internet.
+2. **Server address** — the display always connects to `pressure-sense.local:80/ws` (`SERVER_HOST`/`SERVER_PORT`/`SERVER_PATH` in `main.cpp`) plus `relay.pressure-sense.app:443/device` (`RELAY_HOST`/`RELAY_PORT`/`RELAY_PATH`, also in `main.cpp`); the master must be reachable via mDNS on the same network for the first link, the relay link works over the open internet.
 3. **Build & flash (USB)**:
    ```
    pio run -e waveshare_7inch_lcd --target upload
@@ -186,7 +186,7 @@ platformio.ini             Board/framework/library config (waveshare_7inch_lcd e
 [BOOT] PressureSense Indoor Display
 [WiFi]  Connecting / Connected
 [OTA]   Server started — flash at http://<device-ip>/update
-[mDNS]  Resolving pressuresense.local
+[mDNS]  Resolving pressure-sense.local
 [WS]    Connecting / Connected / Disconnected (auto-reconnect every 3s)
 [RELAY] Connecting / Connected to Worker / Disconnected (auto-reconnect every 5s)
 [BOOT]  Network task started on core 0
