@@ -96,6 +96,16 @@ void msg_handle(const String& raw) {
         return;
     }
 
+    // ── weather (remote-only display, no Indoor UI) ───────────────────────────
+    // Same reasoning as schedule/schedulesEnabled above -- these only exist
+    // for PressureSense_App's remote Schedule page (Weather & Auto-Adjust
+    // panel), relayed blindly via relay_send() in main.cpp.
+    if (strcmp(type, "weatherState") == 0 || strcmp(type, "weatherLog") == 0 ||
+        strcmp(type, "weatherCache") == 0 || strcmp(type, "calibration") == 0 ||
+        strcmp(type, "weatherSettings") == 0) {
+        return;
+    }
+
     Serial.printf("[MSG] Unknown type: %s\n", type);
 }
 
@@ -107,7 +117,9 @@ bool relay_command_allowed(const String& raw) {
     static const char* ALLOWED[] = {
         "getSchedule", "saveSchedule",
         "getSchedulesEnabled", "setSchedulesEnabled",
-        "manualZone", "manualProgram"
+        "manualZone", "manualProgram",
+        "getWeatherState", "getWeatherLog", "getWeatherCache",
+        "getCalibration", "getWeatherSettings"
     };
     for (const char* a : ALLOWED)
         if (strcmp(cmd, a) == 0) return true;
