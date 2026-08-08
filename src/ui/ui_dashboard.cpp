@@ -18,6 +18,7 @@ static lv_obj_t* _psi_unit         = nullptr;
 static lv_obj_t* _avg_value        = nullptr;
 static lv_obj_t* _status_value     = nullptr;
 static lv_obj_t* _runtime_value    = nullptr;
+static lv_obj_t* _runtime_wx_value = nullptr;
 static lv_obj_t* _ctrl_value       = nullptr;
 
 static lv_obj_t* _zone_card        = nullptr;
@@ -420,41 +421,57 @@ void ui_dashboard_build(lv_obj_t* parent) {
 
     _avg_value     = make_stat(left, "AVG PSI", 0,   133, 99, 56);
     _status_value  = make_stat(left, "STATUS", 111, 133, 99, 56);
-    _runtime_value = make_stat(left, "RUNTIME", 0,   196, 99, 56);
-    _ctrl_value    = make_stat(left, "REMAINING", 111, 196, 99, 56);
+    // RUNTIME/REMAINING are 72 tall (was 56, +16) to fit the 2-line Wx Adj/
+    // Deficit sub-line without clipping -- the extra 16px is reclaimed from
+    // _zone_card below (105->89), which had slack in its own line spacing.
+    _runtime_value = make_stat(left, "RUNTIME", 0,   196, 99, 72);
+    _ctrl_value    = make_stat(left, "REMAINING", 111, 196, 99, 72);
 
+    // Wx Adj / Deficit sub-line -- RUNTIME card only. FONT_TINY (12px) is the
+    // smallest font compiled into this build (lv_conf.h enables 12/14/16/20/
+    // 24/28/48 only); the web pages' equivalent text uses 10px, not
+    // available here.
+    _runtime_wx_value = make_label(lv_obj_get_parent(_runtime_value), "", FONT_TINY, col_dim);
+    lv_label_set_long_mode(_runtime_wx_value, LV_LABEL_LONG_CLIP);
+    lv_obj_set_width(_runtime_wx_value, 83); // card inner width: 99 - 2*8 padding
+    lv_obj_set_pos(_runtime_wx_value, 0, 40);
+
+    // Shrunk from 105 to 89 (-16, given back to the RUNTIME/REMAINING row
+    // above) and pad_all tightened 10->7; internal line spacing tightened
+    // 16px->14px per row to still fit all 5 lines (title + 4 fields)
+    // comfortably within the shorter card.
     _zone_card = lv_obj_create(left);
-    lv_obj_set_size(_zone_card, 210, 105);
-    lv_obj_set_pos(_zone_card, 0, 259);
+    lv_obj_set_size(_zone_card, 210, 89);
+    lv_obj_set_pos(_zone_card, 0, 275);
     style_panel(_zone_card, 8);
-    lv_obj_set_style_pad_all(_zone_card, 10, 0);
+    lv_obj_set_style_pad_all(_zone_card, 7, 0);
     lv_obj_set_style_border_side(_zone_card, LV_BORDER_SIDE_FULL, 0);
     make_card_label(_zone_card, "ACTIVE ZONE");
     lv_obj_set_pos(lv_obj_get_child(_zone_card, -1), 0, 0);
     _zone_name_lbl = make_label(_zone_card, "-", FONT_TINY, col_text);
     lv_label_set_long_mode(_zone_name_lbl, LV_LABEL_LONG_DOT);
     lv_obj_set_width(_zone_name_lbl, 190);
-    lv_obj_set_pos(_zone_name_lbl, 0, 18);
+    lv_obj_set_pos(_zone_name_lbl, 0, 14);
     _zone_ctrl_lbl = make_label(_zone_card, "-", FONT_TINY, col_dim);
     lv_label_set_long_mode(_zone_ctrl_lbl, LV_LABEL_LONG_CLIP);
     lv_obj_set_width(_zone_ctrl_lbl, 190);
-    lv_obj_set_pos(_zone_ctrl_lbl, 0, 34);
+    lv_obj_set_pos(_zone_ctrl_lbl, 0, 28);
     _zone_start_lbl = make_label(_zone_card, "-", FONT_TINY, col_dim);
     lv_label_set_long_mode(_zone_start_lbl, LV_LABEL_LONG_CLIP);
     lv_obj_set_width(_zone_start_lbl, 106);
-    lv_obj_set_pos(_zone_start_lbl, 0, 50);
+    lv_obj_set_pos(_zone_start_lbl, 0, 42);
     _zone_run_lbl = make_label(_zone_card, "-", FONT_TINY, col_dim);
     lv_label_set_long_mode(_zone_run_lbl, LV_LABEL_LONG_CLIP);
     lv_obj_set_width(_zone_run_lbl, 78);
-    lv_obj_set_pos(_zone_run_lbl, 112, 50);
+    lv_obj_set_pos(_zone_run_lbl, 112, 42);
     _zone_days_lbl = make_label(_zone_card, "-", FONT_TINY, col_dim);
     lv_label_set_long_mode(_zone_days_lbl, LV_LABEL_LONG_CLIP);
     lv_obj_set_width(_zone_days_lbl, 190);
-    lv_obj_set_pos(_zone_days_lbl, 0, 66);
+    lv_obj_set_pos(_zone_days_lbl, 0, 56);
 
     _idle_panel = lv_obj_create(left);
-    lv_obj_set_size(_idle_panel, 210, 105);
-    lv_obj_set_pos(_idle_panel, 0, 259);
+    lv_obj_set_size(_idle_panel, 210, 89);
+    lv_obj_set_pos(_idle_panel, 0, 275);
     style_panel(_idle_panel, 8);
     lv_obj_t* idle_lbl = make_label(_idle_panel, LV_SYMBOL_PAUSE " SYSTEM IDLE", &lv_font_montserrat_16, col_dim);
     lv_obj_center(idle_lbl);
@@ -588,11 +605,29 @@ void ui_dashboard_set_sample_rate(int sample_rate_sec) {
     }
 }
 
+// Wx Adj / Deficit sub-line under the Runtime stat. Only shown when
+// auto-adjust is globally on AND this run's minutes were actually derived
+// from it: scheduled zones and manual PROGRAM runs, not manual ZONE runs
+// (which use exactly the minutes picked, bypassing weather adjustment
+// entirely -- see Master's startManualZoneRun()). Compact format (no "Wx
+// Adj"/"Deficit" words) -- this card's ~83px inner width at 12px font can't
+// fit the fuller "Wx Adj xx% : Deficit xxx mm" text the web pages use.
+static void set_runtime_wx(bool show, float pct, float deficit_mm) {
+    if (!_runtime_wx_value) return;
+    if (!show) { set_text(_runtime_wx_value, ""); return; }
+    char wx_text[32];
+    snprintf(wx_text, sizeof(wx_text), "%d%% : %.1fmm", (int)lroundf(pct), deficit_mm);
+    set_text(_runtime_wx_value, wx_text);
+}
+
 static void render_runtime_tiles(const SensorData& d) {
     char runtime_text[48];
     snprintf(runtime_text, sizeof(runtime_text), "%sm", d.run.length() ? d.run.c_str() : "-");
     set_text(_runtime_value, runtime_text);
     set_text(_ctrl_value, d.remaining.length() ? d.remaining.c_str() : "-");
+
+    bool has_active_zone = d.zoneNumber.length() && d.zoneNumber != "0";
+    set_runtime_wx(has_active_zone && d.weatherAutoAdjustEnabled, d.weatherAdjustPct, d.deficitMm);
 }
 
 static void render_zone_card(const SensorData& d) {
@@ -745,6 +780,7 @@ void ui_dashboard_update_manual(const ManualStatusData& data) {
     char runtime_text[16];
     snprintf(runtime_text, sizeof(runtime_text), "%dm", show->totalRunMinutes);
     set_text(_runtime_value, runtime_text);
+    set_runtime_wx(show->isProgram && data.weatherAutoAdjustEnabled, show->weatherAdjustPct, show->deficitMm);
 
     char remaining_text[16];
     snprintf(remaining_text, sizeof(remaining_text), "%dm %02ds",

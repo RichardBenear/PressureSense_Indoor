@@ -43,6 +43,9 @@ void msg_handle(const String& raw) {
         } else {
             s.allOff = (s.zoneNumber == "0");
         }
+        s.weatherAutoAdjustEnabled = doc["weatherAutoAdjustEnabled"] | false;
+        s.weatherAdjustPct = doc["weatherAdjustPct"] | 100.0f;
+        s.deficitMm        = doc["deficitMm"]        | 0.0f;
         s.time       = (const char*)(doc["time"]       | "");
         s.location   = (const char*)(doc["location"]   | "");
         s.valid      = true;
@@ -72,6 +75,7 @@ void msg_handle(const String& raw) {
     // ── manualZoneStatus ──────────────────────────────────────────────────────
     if (strcmp(type, "manualZoneStatus") == 0 && _manualCb) {
         ManualStatusData m;
+        m.weatherAutoAdjustEnabled = doc["weatherAutoAdjustEnabled"] | false;
         JsonArray runs = doc["runs"].as<JsonArray>();
         for (JsonObject r : runs) {
             ManualRun run;
@@ -81,6 +85,8 @@ void msg_handle(const String& raw) {
             run.totalRunMinutes = r["totalRunMinutes"] | 0;
             run.isProgram       = r["program"]         | false;
             run.programLetter   = (const char*)(r["programLetter"]   | "");
+            run.weatherAdjustPct = r["weatherAdjustPct"] | 100.0f;
+            run.deficitMm        = r["deficitMm"]        | 0.0f;
             m.runs.push_back(run);
         }
         m.valid = true;

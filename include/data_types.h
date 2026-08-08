@@ -18,6 +18,13 @@ struct SensorData {
     String  remaining;
     String  mapKey;
     bool    allOff      = true;
+    // Runtime panel's "Wx Adj / Deficit" sub-line -- weatherAdjustPct/
+    // deficitMm describe the same active zone `run` does, only meaningful
+    // when weatherAutoAdjustEnabled is true (see Master's
+    // buildSensorUpdateJson()/findActiveZoneForDayAndMinutes()).
+    bool    weatherAutoAdjustEnabled = false;
+    float   weatherAdjustPct   = 100.0f;
+    float   deficitMm          = 0.0f;
     String  time;
     String  location;
     bool    valid       = false;    // false until first message received
@@ -49,10 +56,16 @@ struct ManualRun {
     int    totalRunMinutes = 0;
     bool   isProgram       = false;
     String programLetter;      // set when isProgram is true
+    // Only meaningful when isProgram is true -- manual ZONE runs use exactly
+    // the minutes picked, bypassing weather adjustment entirely (see
+    // Master's startManualZoneRun()), so these are neutral/0 for those.
+    float  weatherAdjustPct = 100.0f;
+    float  deficitMm        = 0.0f;
 };
 
 struct ManualStatusData {
     std::vector<ManualRun> runs;   // empty = no manual run currently active
+    bool                   weatherAutoAdjustEnabled = false;
     bool                   valid = false;
 };
 
