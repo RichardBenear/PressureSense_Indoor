@@ -41,7 +41,7 @@ A shared header (logo + CHART/MAP nav buttons) sits above an `lv_tabview` with i
 
 | Tab | Files | Purpose |
 | --- | --- | --- |
-| Dashboard | `src/ui/ui_dashboard.h/.cpp` | Live PSI gauge with color-coded arc, AVG PSI / STATUS / RUNTIME / REMAINING stat cards, active-zone card (or an idle panel when no zone is active), a scrolling 480-point pressure history chart with out-of-range highlighting and dashed zone-change markers, and a footer (system/location/sample-rate/WiFi/uptime). A manual run overrides the zone card and contributes its own chart marker, same as a scheduled zone. |
+| Dashboard | `src/ui/ui_dashboard.h/.cpp` | Live PSI gauge with color-coded arc, AVG PSI / STATUS / RUNTIME / REMAINING stat cards (RUNTIME shows a compact "xx% : x.xmm" Wx Adj/Deficit sub-line whenever weather auto-adjust is on for the active zone or manual program run), active-zone card (or an idle panel when no zone is active), a scrolling 480-point pressure history chart with out-of-range highlighting and dashed zone-change markers, and a footer (system/location/sample-rate/WiFi/uptime). A manual run overrides the zone card and contributes its own chart marker, same as a scheduled zone. |
 | Map | `src/ui/ui_map.h/.cpp` + `ui_map_vectors.h` | Renders the sprinkler layout as triangulated LVGL polygons, highlights the active zone's coverage shape, and auto-zooms/pans to the yard's bounding box when a yard zone is running. A manual run highlights/zooms the same way, overriding whatever the schedule is currently reporting. |
 
 A toast (bottom-of-screen banner) surfaces `ack` responses from write commands, success or failure.
@@ -89,6 +89,9 @@ Every field the master's `buildSensorUpdateJson()` puts on the wire. Fields not 
 | `mapKey` | string | `lower(controller):zoneNumber`, e.g. `"yard:3"` — matches the map's zone-coverage keys |
 | `allOff` | bool | `true` when pressure ≥ 59 PSI. Parsed and stored, but **not used by Indoor for any active-zone/idle logic** — see the note under Idle state below |
 | `simMode` | bool | `true` when the master is injecting a synthetic PSI reading for testing — *not stored by Indoor* |
+| `weatherAutoAdjustEnabled` | bool | `site.json`'s `weather.auto_adjust` setting. Gates the RUNTIME card's "Wx Adj / Deficit" sub-line (`set_runtime_wx()` in `ui_dashboard.cpp`) — only shown when true |
+| `weatherAdjustPct` | float | Active zone's live weather adjustment percentage (100 = neutral) — shown in the RUNTIME sub-line alongside `deficitMm` |
+| `deficitMm` | float | Active zone's current soil-water deficit (mm) — shown in the RUNTIME sub-line |
 | `time` / `date` | string | Wall clock from the master; only `time` is stored (shown in the footer) |
 | `location` | string | Site label shown in the footer |
 
@@ -111,6 +114,8 @@ Every field the master's `buildSensorUpdateJson()` puts on the wire. Fields not 
 
 **Simulation mode** — the master sets `simMode: true` while injecting a synthetic PSI reading for testing; Indoor doesn't currently surface this anywhere.
 
+**Wx Adj / Deficit sub-line** (`set_runtime_wx()` in `ui_dashboard.cpp`) — shown under the RUNTIME stat only when `weatherAutoAdjustEnabled` is true, and only for a scheduled zone or a manual **program** run (`ManualRun.isProgram`); hidden for a manual **zone** run, since starting a zone manually with an explicit minute count bypasses weather adjustment entirely on the master (`startManualZoneRun()`) — showing a percentage there would imply an adjustment that isn't actually happening. Compact "xx% : x.xmm" format, not the fuller "Wx Adj xx% : Deficit xx.x mm" text the web pages use — the RUNTIME card's ~83px width at the smallest compiled font (12px; `lv_conf.h` doesn't enable 10px) can't fit the longer text.
+
 ### Tracing a field back to the master
 
 All master-side logic lives in a single `src/main.cpp` in the PressureSense_Master repo:
@@ -120,6 +125,7 @@ All master-side logic lives in a single `src/main.cpp` in the PressureSense_Mast
 | `buildSensorUpdateJson()` | Exact field names/types for `sensorUpdate` |
 | `buildPressureStatus()` | `status` thresholds (mirrors `updateStatStatus()` in `data/index.js`) |
 | `getZoneRemainingMinutes()` | `remaining` field calculation |
+| `isWeatherAutoAdjustEnabled()`, `lookupZoneWeatherAdjustPct()`, `lookupZoneDeficitMm()` | `weatherAutoAdjustEnabled`/`weatherAdjustPct`/`deficitMm` field values |
 | `buildMapKey()` | `mapKey` field format |
 | `formatDaysForDisplay()` | `days` field format |
 | `buildConfigDataJson()` | Exact field names in the `configData` response |
