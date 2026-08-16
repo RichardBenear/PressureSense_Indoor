@@ -54,6 +54,7 @@ static lv_color_t col_blue;
 static lv_color_t col_blue_soft;
 static lv_color_t col_text;
 static lv_color_t col_dim;
+static lv_color_t col_head;
 static lv_color_t col_green;
 static lv_color_t col_warn;
 static lv_color_t col_red;
@@ -78,19 +79,22 @@ static bool chart_has_sample = false;
 static int16_t zone_marker_age[ZONE_MARKER_COUNT];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+// Palette mirrors the web UI's contrast & typography update: brighter
+// secondary text/labels, amber panel-title accent, brighter status colors.
 static void init_palette() {
     col_page      = lv_color_hex(0x0F1419);
     col_shell     = lv_color_hex(0x151F2A);
     col_panel     = lv_color_hex(0x17202B);
     col_panel_2   = lv_color_hex(0x1A232F);
-    col_border    = lv_color_hex(0x2A3F54);
+    col_border    = lv_color_hex(0x33495F);
     col_blue      = lv_color_hex(0x0D6EFD);
-    col_blue_soft = lv_color_hex(0x60A5FA);
-    col_text      = lv_color_hex(0xE8F4FD);
-    col_dim       = lv_color_hex(0x8AB0CA);
-    col_green     = lv_color_hex(0x22C55E);
-    col_warn      = lv_color_hex(0xF59E0B);
-    col_red       = lv_color_hex(0xEF4444);
+    col_blue_soft = lv_color_hex(0x7EC1FF);
+    col_text      = lv_color_hex(0xF2F7FC);
+    col_dim       = lv_color_hex(0xD6E6F4);
+    col_head      = lv_color_hex(0xF4B740);
+    col_green     = lv_color_hex(0x34D873);
+    col_warn      = lv_color_hex(0xFBBF24);
+    col_red       = lv_color_hex(0xF87171);
 }
 
 static void base_obj(lv_obj_t* obj) {
@@ -122,8 +126,8 @@ static lv_obj_t* make_label(lv_obj_t* parent, const char* text, const lv_font_t*
     return label;
 }
 
-static lv_obj_t* make_card_label(lv_obj_t* parent, const char* text) {
-    lv_obj_t* label = make_label(parent, text, FONT_TINY, col_dim);
+static lv_obj_t* make_card_label(lv_obj_t* parent, const char* text, lv_color_t color = col_dim) {
+    lv_obj_t* label = make_label(parent, text, FONT_TINY, color);
     lv_label_set_long_mode(label, LV_LABEL_LONG_CLIP);
     return label;
 }
@@ -398,7 +402,7 @@ void ui_dashboard_build(lv_obj_t* parent) {
     lv_obj_set_pos(gauge_card, 0, 0);
     style_panel(gauge_card, 9);
     lv_obj_set_style_pad_all(gauge_card, 10, 0);
-    make_card_label(gauge_card, "LIVE PRESSURE");
+    make_card_label(gauge_card, "LIVE PRESSURE", col_head);
     lv_obj_set_pos(lv_obj_get_child(gauge_card, -1), 43, 0);
 
     _gauge_arc = lv_arc_create(gauge_card);
@@ -484,7 +488,7 @@ void ui_dashboard_build(lv_obj_t* parent) {
     style_panel(_chart_card, 9);
     lv_obj_set_style_pad_all(_chart_card, 14, 0);
 
-    lv_obj_t* chart_title = make_label(_chart_card, "PRESSURE HISTORY", &lv_font_montserrat_16, col_blue_soft);
+    lv_obj_t* chart_title = make_label(_chart_card, "PRESSURE HISTORY", &lv_font_montserrat_16, col_head);
     lv_obj_set_pos(chart_title, 0, 0);
 
     make_label(_chart_card, "70", FONT_TINY, col_dim);

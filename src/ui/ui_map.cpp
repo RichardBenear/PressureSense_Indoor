@@ -60,13 +60,13 @@ static void init_palette() {
     col_page      = lv_color_hex(0x0F1419);
     col_shell     = lv_color_hex(0x151F2A);
     col_panel     = lv_color_hex(0x17202B);
-    col_border    = lv_color_hex(0x2A3F54);
+    col_border    = lv_color_hex(0x33495F);
     col_blue      = lv_color_hex(0x0D6EFD);
-    col_blue_soft = lv_color_hex(0x60A5FA);
-    col_text      = lv_color_hex(0xE8F4FD);
-    col_dim       = lv_color_hex(0x8AB0CA);
-    col_green     = lv_color_hex(0x22C55E);
-    col_red       = lv_color_hex(0xEF4444);
+    col_blue_soft = lv_color_hex(0x7EC1FF);
+    col_text      = lv_color_hex(0xF2F7FC);
+    col_dim       = lv_color_hex(0xD6E6F4);
+    col_green     = lv_color_hex(0x34D873);
+    col_red       = lv_color_hex(0xF87171);
 }
 
 static void base_obj(lv_obj_t* obj) {
